@@ -6,7 +6,8 @@
 
 - 本地演示库：`score_sys_demo`
 - PostgreSQL：`9.2.4`
-- 初始化脚本：`D:\专家评分系统\scoring_system_pgsql.sql`
+- 初始化脚本：`database/scoring_system_pgsql.sql`
+- SQL 来源：`D:\专家评分系统\2026_07_08_现场活动评分系统需求文档 v3\scoring_system_pgsql.sql`
 - 原报名库 `GreatArtEx`：只读数据源，本工程不会写入或修改。
 
 ## 初始化
@@ -23,6 +24,8 @@ py -3.10 -m venv .venv
 cd D:\专家评分系统\backend
 .\scripts\recreate_demo_db.ps1
 ```
+
+重建脚本只允许处理本地 `score_sys_demo`，不会修改远程 `score_sys` 或 MySQL `GreatArtEx`。
 
 如数据库表已存在，只重新写入演示数据：
 
