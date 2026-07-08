@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-07-08 - frontend demo integration
+
+Commit: `Add frontend demo integration`
+
+### Changed
+
+- Added the Vue 3 frontend demo source under `frontend/xinpingfen`.
+- Added `frontend/xinpingfen/.env.development` with the local demo API base URL `http://127.0.0.1:8000/api`.
+- Kept backend code at the repository root and frontend code under `frontend/` so the personal demo repository can carry both sides for handoff and local demonstrations.
+- Excluded frontend `.git`, `node_modules`, build output, test reports, and runtime logs from the copied demo repository content.
+- Fixed frontend type/build blockers found during push validation: added the `/auth/me` endpoint constant, normalized nullable judge scores, guarded empty export groups, and replaced a non-existent Element Plus `Submit` icon with `Select`.
+
+### Validation
+
+- Ran `npm install` in `D:\专家评分系统\frontend\xinpingfen`.
+- Started the frontend locally at `http://127.0.0.1:5173/`.
+- Verified the frontend returned HTTP 200 and displayed the login page in the in-app browser.
+- Confirmed only the frontend dev server was listening on port `5173`; backend port `8000` was not running during the frontend-only check.
+- Ran `python manage.py check`.
+- Ran `npm install` and `npm run build` in `backend/frontend/xinpingfen`; build passed with non-blocking Rolldown annotation and large chunk warnings from dependencies/bundle size.
+
+### Safety Notes
+
+- The original frontend repository `HE343483/goden_score.git` was used only as a source and was not pushed to.
+- The shared backend repository `happy-code-egg/score_Backend.git` was not pushed to.
+- MySQL `GreatArtEx` and remote PostgreSQL `score_sys` were not modified.
+- `node_modules`, logs, virtual environments, and local backend `.env` files are not committed.
+
 ## 2026-07-08 - v3 demo database sync
 
 Commit: `c796572 Sync v3 demo database SQL`

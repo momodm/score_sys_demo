@@ -46,6 +46,26 @@ cd D:\专家评分系统\backend
 - `http://127.0.0.1:8000/api/docs`
 - OpenAPI JSON：`http://127.0.0.1:8000/api/openapi.json`
 
+## 前端演示
+
+本仓库的 `frontend/xinpingfen` 目录为前端演示代码，来源于 `HE343483/goden_score.git`，已配置本地开发接口地址：
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
+```
+
+本地启动：
+
+```powershell
+cd D:\专家评分系统\backend\frontend\xinpingfen
+npm install
+npm run dev -- --host 127.0.0.1 --port 5173
+```
+
+前端地址：`http://127.0.0.1:5173/`
+
+当前前端页面仍主要使用本地 mock/localStorage 数据，后续真正联调时需要把页面 store 接入 `src/api` 中已准备的接口封装。
+
 ## 演示账号
 
 | 角色 | 账号 | 密码 |
