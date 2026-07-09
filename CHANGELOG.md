@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-07-09 - template Excel exports
+
+Commit: `Add template Excel exports`
+
+### Changed
+
+- Added three template-based Excel export types: `scoreTable`, `expertSummary`, and `publicTable`.
+- Added the provided Excel templates under `scoring/templates/excel` so exports preserve the source files' merged cells, fonts, row heights, column widths, borders, and page setup.
+- Updated export filenames to use `{title}成绩表.xlsx`, `{title}专家汇总表.xlsx`, and `{title}公示表.xlsx` with UTF-8 `Content-Disposition` headers.
+- Kept existing simple exports such as `summary`, `programs`, `experts`, `assignments`, `unscored`, `noScore`, and `progress` available.
+- Added smoke-check coverage for the three template export endpoints.
+
+### Validation
+
+- Ran `python manage.py check`.
+- Started local PostgreSQL 9.2.4 for export verification.
+- Verified `/api/admin/exports/scoreTable`, `/api/admin/exports/expertSummary`, and `/api/admin/exports/publicTable` return valid `.xlsx` content.
+- Verified title rows, Chinese filenames, merged ranges, column widths, row heights, title fonts, and table borders against the templates.
+
+### Safety Notes
+
+- No database schema changes were made.
+- MySQL `GreatArtEx` and remote PostgreSQL `score_sys` were not modified.
+- The user-provided source Excel files were read and copied into the backend repository as templates; the original files were not modified.
+
 ## 2026-07-08 - frontend demo integration
 
 Commit: `Add frontend demo integration`

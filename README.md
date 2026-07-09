@@ -66,6 +66,27 @@ npm run dev -- --host 127.0.0.1 --port 5173
 
 当前前端页面仍主要使用本地 mock/localStorage 数据，后续真正联调时需要把页面 store 接入 `src/api` 中已准备的接口封装。
 
+## 模板 Excel 导出
+
+保留原有简表导出接口，同时新增三类按模板格式导出的 Excel：
+
+```text
+GET /api/admin/exports/scoreTable?title=艺术表演类集体项目-班级合唱-甲组
+GET /api/admin/exports/expertSummary?title=艺术表演类集体项目-班级合唱-甲组
+GET /api/admin/exports/publicTable?title=艺术表演类集体项目-班级合唱-甲组
+```
+
+可选筛选参数：`majorCategory`、`subCategory`、`detailCategory`、`group`、`status`、`keyword`。
+
+模板导出的标题规则：
+
+- 第一行固定为 `四川省第十一届大学生 艺术展演活动`。
+- 第二行使用 `title` 参数；未传时按节目大类、子类、细分、组别自动拼接。
+- 第三行分别为 `成绩表`、`专家汇总表`、`公示表`。
+- 文件名分别为 `{title}成绩表.xlsx`、`{title}专家汇总表.xlsx`、`{title}公示表.xlsx`。
+
+模板文件存放在 `scoring/templates/excel`，导出时会保留模板的合并单元格、字体、列宽、行高、边框和页面方向。
+
 ## 演示账号
 
 | 角色 | 账号 | 密码 |

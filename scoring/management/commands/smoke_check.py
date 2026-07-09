@@ -22,6 +22,19 @@ class Command(BaseCommand):
             raise RuntimeError("summary export failed")
         self.stdout.write("Summary export OK")
 
+        for export_type in ["scoreTable", "expertSummary", "publicTable"]:
+            response = client.get(
+                f"/api/admin/exports/{export_type}",
+                {"title": "艺术表演类集体项目-班级合唱-甲组"},
+                HTTP_AUTHORIZATION=f"Bearer {admin_token}",
+            )
+            if response.status_code != 200 or not response.content.startswith(b"PK"):
+                raise RuntimeError(f"{export_type} export failed")
+            content_disposition = response.get("Content-Disposition", "")
+            if "filename*=UTF-8''" not in content_disposition:
+                raise RuntimeError(f"{export_type} export filename header missing UTF-8 filename")
+        self.stdout.write("Template exports OK")
+
         expert_token = self._login(client, "expert01", "Expert@123")
         programs = self._get(client, "/api/expert/programs", expert_token)["data"]["list"]
         if not programs:

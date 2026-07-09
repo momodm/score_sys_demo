@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from django.contrib.auth.hashers import check_password
 from django.http import HttpResponse
 from django.utils import timezone
@@ -225,12 +227,13 @@ def patch_admin_settings(request, payload: ScoringSettingIn):
 
 def _export_response(request, export_type):
     require_admin(request.auth)
-    content = exports.build_export(export_type)
+    export_file = exports.build_export(export_type, request.GET)
     response = HttpResponse(
-        content,
+        export_file.content,
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
-    response["Content-Disposition"] = f'attachment; filename="scoring_{export_type}.xlsx"'
+    encoded_filename = quote(export_file.filename)
+    response["Content-Disposition"] = f'attachment; filename="export.xlsx"; filename*=UTF-8\'\'{encoded_filename}'
     return response
 
 
