@@ -72,7 +72,7 @@ watch(paginatedData, (list) => {
   store.editingScores = { ...scores, ...store.editingScores }
 }, { immediate: true })
 
-function submitScore(row: ProgramWithScore) {
+async function submitScore(row: ProgramWithScore) {
   const score = store.editingScores[row.code]
   if (score === null || score === undefined) {
     return ElMessage.error('请输入分数')
@@ -80,9 +80,13 @@ function submitScore(row: ProgramWithScore) {
   if (score < 0 || score > 100) {
     return ElMessage.error('分数应在 0-100 之间')
   }
-  store.submitScore(row.code, Number(score))
-  ElMessage.success(`评分成功：${Number(score).toFixed(1)} 分`)
-  total.value = filterData()
+  try {
+    await store.submitScore(row.code, Number(score))
+    ElMessage.success(`评分成功：${Number(score).toFixed(1)} 分`)
+    total.value = filterData()
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '评分保存失败')
+  }
 }
 
 function markAbandoned(row: ProgramWithScore) {
@@ -90,10 +94,14 @@ function markAbandoned(row: ProgramWithScore) {
     `确定将 "${row.name}" 标记为弃赛吗？`,
     '弃赛确认',
     { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
-  ).then(() => {
-    store.markAbandoned(row.code)
-    ElMessage.success('已标记为弃赛')
-    total.value = filterData()
+  ).then(async () => {
+    try {
+      await store.markAbandoned(row.code)
+      ElMessage.success('已标记为弃赛')
+      total.value = filterData()
+    } catch (error) {
+      ElMessage.warning(error instanceof Error ? error.message : '请联系管理员处理')
+    }
   }).catch(() => {})
 }
 
@@ -102,10 +110,14 @@ function requestRescore(row: ProgramWithScore) {
     '确定重新评分吗？当前评分将被打回，需要重新评审。',
     '重新评分',
     { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
-  ).then(() => {
-    store.requestRescore(row.code)
-    ElMessage.success('已申请重新评分，请重新评审')
-    total.value = filterData()
+  ).then(async () => {
+    try {
+      await store.requestRescore(row.code)
+      ElMessage.success('已申请重新评分，请重新评审')
+      total.value = filterData()
+    } catch (error) {
+      ElMessage.warning(error instanceof Error ? error.message : '请联系管理员处理')
+    }
   }).catch(() => {})
 }
 
@@ -114,10 +126,14 @@ function submitSingle(row: ProgramWithScore) {
     `确认提交「${row.name}」的评分吗？提交后不可修改。`,
     '确认提交',
     { confirmButtonText: '确定', cancelButtonText: '取消', type: 'info' }
-  ).then(() => {
-    store.submitToFinal(row.code)
-    ElMessage.success('提交成功：' + row.name)
-    total.value = filterData()
+  ).then(async () => {
+    try {
+      await store.submitToFinal(row.code)
+      ElMessage.success('提交成功：' + row.name)
+      total.value = filterData()
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : '提交失败')
+    }
   }).catch(() => {})
 }
 
@@ -132,11 +148,15 @@ function batchSubmit() {
     `<br><span style="font-size:12px;color:#999;">${names}</span>`,
     '批量提交',
     { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning', dangerouslyUseHTMLString: true }
-  ).then(() => {
-    store.batchSubmit()
-    multipleTableRef.value?.clearSelection()
-    ElMessage.success('提交成功！')
-    total.value = filterData()
+  ).then(async () => {
+    try {
+      await store.batchSubmit()
+      multipleTableRef.value?.clearSelection()
+      ElMessage.success('提交成功！')
+      total.value = filterData()
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : '批量提交失败')
+    }
   }).catch(() => {})
 }
 
@@ -144,8 +164,8 @@ function onSelectionChange(selection: ProgramWithScore[]) {
   store.selectedCodes = selection.map(s => s.code)
 }
 
-function logout() {
-  auth.logout()
+async function logout() {
+  await auth.logout()
   router.push('/')
 }
 
@@ -186,9 +206,14 @@ function closeSidebar() {
   sidebarOpen.value = false
 }
 
-onMounted(() => {
+onMounted(async () => {
   checkScreen()
   window.addEventListener('resize', checkScreen)
+  try {
+    await store.loadExpertPrograms()
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '加载评分列表失败')
+  }
   total.value = filterData()
 })
 

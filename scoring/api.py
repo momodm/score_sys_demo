@@ -33,7 +33,10 @@ def app_error_handler(request, exc):
 
 @api.post("/auth/login")
 def login(request, payload: LoginIn):
-    user = ScoringExpert.objects.filter(username=payload.account).first()
+    account = payload.account or payload.username
+    if not account:
+        raise AppError("VALIDATION_ERROR", "账号不能为空", status=400)
+    user = ScoringExpert.objects.filter(username=account).first()
     if not user or not check_password(payload.password, user.password_hash):
         raise AppError("UNAUTHORIZED", "账号或密码错误", status=401)
     if user.status != UserStatus.ENABLED:
@@ -90,13 +93,13 @@ def admin_programs(request, keyword: str = None, majorCategory: str = None, subC
 @api.patch("/programs/{program_id}", auth=auth)
 def patch_program(request, program_id: int, payload: ProgramPatchIn):
     require_admin(request.auth)
-    return services.ok(services.update_program_status(program_id, payload.status, request.auth, payload.schoolName))
+    return services.ok(services.update_program_status(program_id, payload.status, request.auth, services.payload_school_name(payload)))
 
 
 @api.patch("/admin/programs/{program_id}", auth=auth)
 def patch_admin_program(request, program_id: int, payload: ProgramPatchIn):
     require_admin(request.auth)
-    return services.ok(services.update_program_status(program_id, payload.status, request.auth, payload.schoolName))
+    return services.ok(services.update_program_status(program_id, payload.status, request.auth, services.payload_school_name(payload)))
 
 
 def _expert_list(request, page=1, pageSize=20):
@@ -120,8 +123,20 @@ def create_expert(request, payload: ExpertCreateIn):
     return services.ok(services.create_expert(payload, request.auth))
 
 
+@api.post("/admin/experts", auth=auth)
+def create_admin_expert(request, payload: ExpertCreateIn):
+    require_admin(request.auth)
+    return services.ok(services.create_expert(payload, request.auth))
+
+
 @api.patch("/experts/{expert_id}", auth=auth)
 def patch_expert(request, expert_id: int, payload: ExpertPatchIn):
+    require_admin(request.auth)
+    return services.ok(services.update_expert(expert_id, payload, request.auth))
+
+
+@api.patch("/admin/experts/{expert_id}", auth=auth)
+def patch_admin_expert(request, expert_id: int, payload: ExpertPatchIn):
     require_admin(request.auth)
     return services.ok(services.update_expert(expert_id, payload, request.auth))
 

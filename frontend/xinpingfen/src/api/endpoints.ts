@@ -6,7 +6,7 @@
  * 对照: scoring/security.py + api.py
  */
 export const AUTH = {
-  /** POST 登录 { account, password } → { accessToken, refreshToken, user } */
+  /** POST 登录 { username, password } → { accessToken, refreshToken, user } */
   LOGIN: '/auth/login',
   /** GET 当前登录用户 */
   ME: '/auth/me',
@@ -21,6 +21,8 @@ export const AUTH = {
 export const EXPERT = {
   /** GET 专家分配项目列表 ?status= */
   PROGRAMS: '/expert/programs',
+  /** POST 保存评分草稿 { items: [{ programId, score, comment }] } */
+  SCORES_SAVE: '/expert/scores/save',
   /** POST 提交评分 { items: [{ programId, score, comment }] } */
   SCORES_SUBMIT: '/expert/scores/submit',
 } as const

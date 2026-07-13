@@ -17,7 +17,8 @@ class ErrorEnvelope(Schema):
 
 
 class LoginIn(Schema):
-    account: str
+    account: Optional[str] = None
+    username: Optional[str] = None
     password: str
 
 
@@ -25,6 +26,7 @@ class UserOut(Schema):
     id: int
     name: str
     account: str
+    username: Optional[str] = None
     role: str
 
 
@@ -77,8 +79,9 @@ class ScoreSubmitIn(Schema):
 
 
 class ProgramPatchIn(Schema):
-    status: Optional[str] = None
+    status: Optional[Any] = None
     schoolName: Optional[str] = None
+    school: Optional[str] = None
 
 
 class ScoringSettingIn(Schema):
@@ -89,20 +92,23 @@ class ScoringSettingIn(Schema):
 
 class ExemptionUpdateIn(Schema):
     programId: int
-    status: str
+    status: Any
 
 
 class ExpertPatchIn(Schema):
     name: Optional[str] = None
     schoolName: Optional[str] = None
-    status: Optional[str] = None
+    school: Optional[str] = None
+    status: Optional[Any] = None
     title: Optional[str] = None
 
 
 class ExpertCreateIn(Schema):
     name: str
-    account: str
+    account: Optional[str] = None
+    username: Optional[str] = None
     password: Optional[str] = None
     schoolName: Optional[str] = None
+    school: Optional[str] = None
     title: Optional[str] = None
-    status: str = "ENABLED"
+    status: Any = "ENABLED"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
@@ -182,8 +182,12 @@ function clearCatFilter() {
   expandedGroup.value = ''
 }
 
-function refresh() {
-  /* 搜索功能 — 响应式数据已自动触发 filteredData */
+async function refresh() {
+  try {
+    await store.loadAdminPrograms()
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '加载项目列表失败')
+  }
 }
 
 function getCatGroupCount(group: CatGroup): number {
@@ -213,30 +217,36 @@ function handleEdit(row: ProgramWithScore) {
   detailDialogVisible.value = true
 }
 
-function handleDelete(row: ProgramWithScore) {
+async function handleDelete(row: ProgramWithScore) {
   if (row.status === -2) {
-    store.requestRescore(row.code)
-    ElMessage.success(`${row.code} 已恢复`)
+    try {
+      await store.requestRescore(row.code)
+      ElMessage.success(`${row.code} 已恢复`)
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : '恢复失败')
+    }
   } else {
-    store.markAbandoned(row.code)
-    ElMessage.warning(`${row.code} 已标记为弃赛`)
+    try {
+      await store.markAbandoned(row.code)
+      ElMessage.warning(`${row.code} 已标记为弃赛`)
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : '标记弃赛失败')
+    }
   }
 }
 
 function handleSameSchool(row: ProgramWithScore) {
-  if (row.status === -3) {
-    store.requestRescore(row.code)
-    ElMessage.success(`${row.code} 已恢复`)
-  } else {
-    store.markSameSchoolAvoid(row.code)
-    ElMessage.warning(`${row.code} 已标记为同校弃赛`)
-  }
+  ElMessage.warning(`同校回避由后端规则自动判断，${row.code} 暂不支持手动设置`)
 }
 
-function logout() {
-  auth.logout()
+async function logout() {
+  await auth.logout()
   router.push('/')
 }
+
+onMounted(() => {
+  refresh()
+})
 </script>
 
 <template>

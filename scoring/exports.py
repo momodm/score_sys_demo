@@ -7,6 +7,7 @@ import re
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
+from django.db.models import Q
 
 from . import services
 from .models import ProgramStatus, ScoreStatus, ScoringAssignment, ScoringProgram, ScoringScore
@@ -91,6 +92,7 @@ def _filtered_programs(options):
     group_name = _query_value(options, "group", "groupName", "group_name")
     status = _query_value(options, "status")
     keyword = _query_value(options, "keyword")
+    keywords = _query_value(options, "keywords")
     if major_category:
         queryset = queryset.filter(major_category=major_category)
     if sub_category:
@@ -102,7 +104,28 @@ def _filtered_programs(options):
     if status:
         queryset = queryset.filter(status=services.lower_status(status))
     if keyword:
-        queryset = queryset.filter(code__icontains=keyword)
+        queryset = queryset.filter(
+            Q(code__icontains=keyword)
+            | Q(name__icontains=keyword)
+            | Q(major_category__icontains=keyword)
+            | Q(sub_category__icontains=keyword)
+            | Q(detail_category__icontains=keyword)
+        )
+    if keywords:
+        query = Q()
+        for item in str(keywords).split(","):
+            word = item.strip()
+            if not word:
+                continue
+            query |= (
+                Q(code__icontains=word)
+                | Q(name__icontains=word)
+                | Q(major_category__icontains=word)
+                | Q(sub_category__icontains=word)
+                | Q(detail_category__icontains=word)
+            )
+        if query:
+            queryset = queryset.filter(query)
     return list(queryset)
 
 

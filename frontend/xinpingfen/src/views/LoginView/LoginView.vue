@@ -15,23 +15,24 @@ const rules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
 }
 
-function doLogin(username: string, password: string) {
-  if (auth.login(username, password)) {
+async function doLogin(username: string, password: string) {
+  if (await auth.login(username, password)) {
     const path = auth.isExporter ? '/export' : '/scoring'
     router.push(path)
-  } else {
-    ElMessage.error('账号或密码错误，请重试')
   }
 }
 
 function submit() {
-  formRef.value.validate((valid: boolean) => {
+  formRef.value.validate(async (valid: boolean) => {
     if (!valid) return
     loading.value = true
-    setTimeout(() => {
+    try {
+      await doLogin(form.username, form.password)
+    } catch {
+      ElMessage.error('账号或密码错误，请重试')
+    } finally {
       loading.value = false
-      doLogin(form.username, form.password)
-    }, 400)
+    }
   })
 }
 </script>

@@ -35,7 +35,59 @@ def upper_status(value):
 
 
 def lower_status(value):
-    return value.lower() if value else value
+    if value is None:
+        return value
+    text = str(value).strip()
+    if text == "-2":
+        return ProgramStatus.ABANDONED
+    if text in {"0", "1", "2"}:
+        return ProgramStatus.NORMAL
+    return text.lower()
+
+
+def lower_user_status(value):
+    if value is None:
+        return value
+    text = str(value).strip().lower()
+    if text in {"1", "enabled", "enable"}:
+        return UserStatus.ENABLED
+    if text in {"0", "disabled", "disable"}:
+        return UserStatus.DISABLED
+    return text
+
+
+def frontend_user_role(user):
+    return "exporter" if user.role == UserRole.ADMIN else "expert"
+
+
+def frontend_program_status(program):
+    return -2 if program.status == ProgramStatus.ABANDONED else 0
+
+
+def frontend_score_status(score_status, reason=None):
+    if score_status == ScoreStatus.DRAFT:
+        return 1
+    if score_status == ScoreStatus.SUBMITTED:
+        return 2
+    if score_status == ScoreStatus.NO_SCORE:
+        if reason == NoScoreReason.ABANDONED:
+            return -2
+        if reason == NoScoreReason.SAME_SCHOOL_CONFLICT:
+            return -3
+        return -1
+    return 0
+
+
+def payload_account(payload):
+    account = getattr(payload, "account", None) or getattr(payload, "username", None)
+    if account is None:
+        return None
+    account = str(account).strip()
+    return account or None
+
+
+def payload_school_name(payload):
+    return getattr(payload, "schoolName", None) or getattr(payload, "school", None)
 
 
 def normalize_school_name(value):
@@ -115,11 +167,17 @@ def serialize_program(program, average_score=None, rank=None):
         "detailCategory": program.detail_category,
         "teamType": program.team_type,
         "group": program.group_name,
+        "school": program.school_name,
         "schoolName": program.school_name,
         "orderNo": program.order_no or 0,
-        "status": upper_status(program.status),
+        "status": frontend_program_status(program),
+        "programStatus": upper_status(program.status),
         "averageScore": average_score,
+        "score": average_score,
         "rank": rank,
+        "award": None,
+        "participantCount": 0,
+        "judges": [],
     }
 
 
@@ -128,7 +186,9 @@ def serialize_expert(user):
         "id": user.id,
         "name": user.name,
         "account": user.username,
-        "role": user.api_role,
+        "username": user.username,
+        "role": frontend_user_role(user),
+        "roleCode": user.api_role,
     }
 
 
@@ -171,6 +231,7 @@ def assignment_programs_for_expert(expert, status=None):
             {
                 "assignmentId": assignment.id,
                 "score": score,
+                "status": frontend_score_status(score_status, reason),
                 "scoreStatus": upper_status(score_status),
                 "noScoreReason": upper_status(reason),
                 "comment": comment,
@@ -439,10 +500,14 @@ def list_experts(page=1, page_size=20):
                 "id": expert.id,
                 "name": expert.name,
                 "account": expert.username,
-                "role": expert.api_role,
+                "username": expert.username,
+                "role": frontend_user_role(expert),
+                "roleCode": expert.api_role,
+                "school": expert.school_name,
                 "schoolName": expert.school_name,
                 "title": expert.title,
-                "status": upper_status(expert.status),
+                "status": 1 if expert.status == UserStatus.ENABLED else 0,
+                "statusText": upper_status(expert.status),
                 "lastLoginAt": expert.last_login_at.isoformat(sep=" ") if expert.last_login_at else None,
                 **progress,
             }
@@ -462,6 +527,8 @@ def list_assignments(expert_id=None):
             "programId": item.program_id,
             "programCode": item.program.code,
             "programName": item.program.name,
+            "school": item.program.school_name,
+            "schoolName": item.program.school_name,
             "assignMode": item.assign_mode,
             "assignValue": item.assign_value,
             "createdAt": item.created_at.isoformat(sep=" ") if item.created_at else None,
@@ -500,8 +567,10 @@ def list_score_details(expert_id=None, program_id=None, status=None, page=1, pag
                 "programName": assignment.program.name,
                 "majorCategory": assignment.program.major_category,
                 "group": assignment.program.group_name,
+                "school": assignment.program.school_name,
                 "schoolName": assignment.program.school_name,
                 "score": score,
+                "status": frontend_score_status(score_status, reason),
                 "scoreStatus": upper_status(score_status),
                 "noScoreReason": upper_status(reason),
                 "comment": comment,
@@ -589,6 +658,7 @@ def list_exemptions():
                     "programId": assignment.program_id,
                     "programCode": assignment.program.code,
                     "programName": assignment.program.name,
+                    "school": assignment.program.school_name,
                     "schoolName": assignment.program.school_name,
                     "reason": "SAME_SCHOOL_CONFLICT",
                 }
@@ -644,18 +714,22 @@ def settings_dict(config=None):
 
 @transaction.atomic
 def create_expert(payload, operator):
-    if ScoringExpert.objects.filter(username=payload.account).exists():
+    account = payload_account(payload)
+    if not account:
+        raise AppError("VALIDATION_ERROR", "账号不能为空", status=400)
+    if ScoringExpert.objects.filter(username=account).exists():
         raise AppError("VALIDATION_ERROR", "账号已存在", status=400)
     now = timezone.now()
     password = payload.password or "Expert@123"
+    school_name = payload_school_name(payload)
     expert = ScoringExpert.objects.create(
         name=payload.name,
-        username=payload.account,
+        username=account,
         password_hash=make_password(password),
         role=UserRole.EXPERT,
-        school_name=payload.schoolName,
+        school_name=school_name,
         title=payload.title,
-        status=lower_status(payload.status),
+        status=lower_user_status(payload.status),
         created_at=now,
         updated_at=now,
     )
@@ -676,11 +750,12 @@ def update_expert(expert_id, payload, operator):
     if payload.name is not None:
         expert.name = payload.name
         update_fields.append("name")
-    if payload.schoolName is not None:
-        expert.school_name = payload.schoolName
+    school_name = payload_school_name(payload)
+    if school_name is not None:
+        expert.school_name = school_name
         update_fields.append("school_name")
     if payload.status is not None:
-        next_status = lower_status(payload.status)
+        next_status = lower_user_status(payload.status)
         if next_status not in {UserStatus.ENABLED, UserStatus.DISABLED}:
             raise AppError("VALIDATION_ERROR", "专家状态不正确", status=400)
         expert.status = next_status

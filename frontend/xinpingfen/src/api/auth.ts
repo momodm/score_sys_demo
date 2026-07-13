@@ -5,12 +5,14 @@
 
 import request from '@/utils/request'
 import { AUTH } from './endpoints'
+import { unwrap } from './http'
 
 /* ── 类型定义 ── */
 
 /** 登录请求参数 */
 export interface LoginParams {
-  account: string
+  username?: string
+  account?: string
   password: string
 }
 
@@ -19,7 +21,9 @@ export interface UserInfo {
   id: number
   name: string
   account: string
+  username: string
   role: string
+  roleCode?: string
 }
 
 /** 登录成功返回值 */
@@ -38,11 +42,11 @@ export interface LoginResult {
  * POST /auth/login
  *
  * 调用:
- *   const res = await loginApi({ account: 'admin', password: 'admin123' })
+ *   const res = await loginApi({ username: 'admin', password: 'admin123' })
  *   // res.data.accessToken → JWT token
  */
 export function loginApi(params: LoginParams) {
-  return request.post<LoginResult>(AUTH.LOGIN, params)
+  return unwrap<LoginResult>(request.post(AUTH.LOGIN, params))
 }
 
 /**
@@ -50,7 +54,7 @@ export function loginApi(params: LoginParams) {
  * GET /auth/me
  */
 export function getMeApi() {
-  return request.get<UserInfo>(AUTH.ME)
+  return unwrap<{ user: UserInfo }>(request.get(AUTH.ME))
 }
 
 /**
@@ -58,5 +62,5 @@ export function getMeApi() {
  * POST /auth/logout
  */
 export function logoutApi() {
-  return request.post(AUTH.LOGOUT)
+  return unwrap<{ loggedOutAt: string }>(request.post(AUTH.LOGOUT))
 }

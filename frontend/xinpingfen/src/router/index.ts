@@ -37,6 +37,10 @@ router.beforeEach((to, _from, next) => {
   const auth = useAuthStore()
   if (to.meta.requiresAuth && !auth.isLoggedIn) {
     next('/')
+  } else if (to.path === '/export' && auth.isLoggedIn && !auth.isExporter) {
+    next('/scoring')
+  } else if (to.path === '/scoring' && auth.isLoggedIn && !auth.isExpert) {
+    next('/export')
   } else if (to.path === '/' && auth.isLoggedIn) {
     /* 根据角色跳转到不同首页 */
     if (auth.isExporter) {

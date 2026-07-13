@@ -10,6 +10,8 @@
 - SQL 来源：`D:\专家评分系统\2026_07_08_现场活动评分系统需求文档 v3\scoring_system_pgsql.sql`
 - 原报名库 `GreatArtEx`：只读数据源，本工程不会写入或修改。
 
+数据库改动强制走脚本或 Django 管理命令，禁止用临时 `manage.py shell`、Navicat 手工编辑、未记录 SQL 直接改库。每次数据库结构或数据变化都要同步补充 `开发手册/数据库变更记录`。
+
 ## 初始化
 
 ```powershell
@@ -34,6 +36,14 @@ cd D:\专家评分系统\backend
 .\.venv\Scripts\python.exe manage.py seed_demo_data
 ```
 
+如需创建或更新本地演示登录账号，先 dry-run，再执行：
+
+```powershell
+cd D:\专家评分系统\backend
+.\.venv\Scripts\python.exe manage.py ensure_demo_accounts --dry-run
+.\.venv\Scripts\python.exe manage.py ensure_demo_accounts
+```
+
 ## 启动
 
 ```powershell
@@ -45,6 +55,42 @@ cd D:\专家评分系统\backend
 
 - `http://127.0.0.1:8000/api/docs`
 - OpenAPI JSON：`http://127.0.0.1:8000/api/openapi.json`
+
+## 一键启动
+
+双击后端仓库根目录的 `start_dev.cmd`，会自动检查并启动：
+
+- 本地 PostgreSQL 9.2.4，端口 `5432`
+- Django 后端，端口 `8000`
+- Vue 前端，端口 `5173`
+
+也可以用 PowerShell 启动：
+
+```powershell
+cd D:\专家评分系统\backend
+.\scripts\start_dev.ps1 -OpenBrowser
+```
+
+启动成功后访问：
+
+- 前端：`http://127.0.0.1:5173/`
+- 后端接口文档：`http://127.0.0.1:8000/api/docs`
+
+运行日志会写入 `backend/logs`，该目录不会进入 Git。
+
+如果 `8000` 或 `5173` 已被其他项目占用，启动脚本会提示占用进程并停止启动。关闭占用程序后重新运行，或按端口停止：
+
+```powershell
+cd D:\专家评分系统\backend
+.\scripts\stop_dev.ps1 -Ports 5173
+```
+
+关闭本地前后端：
+
+```powershell
+cd D:\专家评分系统\backend
+.\scripts\stop_dev.ps1
+```
 
 ## 前端演示
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { downloadExportApi } from '@/api/scoring'
 import { useScoreStore } from '@/stores/score'
 
 /* ── 类型（与 ExportView 保持一致） ── */
@@ -139,6 +140,15 @@ function getLeafCount(leaf: CatLeaf): number {
   return list.length
 }
 
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 /* ── 导出 ── */
 function doExport() {
   if (selectedLeafLabels.value.size === 0) {
@@ -148,54 +158,27 @@ function doExport() {
   exporting.value = true
   emit('update:visible', false)
 
-  setTimeout(() => {
-    const BOM = '﻿'
-    const headers = ['项目编码', '项目名称', '学校', '大类', '报名类型', '组别', '形式', '分数', '奖项', '状态']
+  const selected = exportLeafList.value.filter(item => selectedLeafLabels.value.has(item.leaf.label))
+  const title = selected.length === 1
+    ? `${selected[0]!.groupLabel}-${selected[0]!.leaf.label}`
+    : '评分导出'
+  const params = {
+    title,
+    keywords: Array.from(selectedKeywords.value).join(','),
+    status: exportStatus.value === 'abandoned' ? -2 : undefined,
+  }
 
-    const data = exportData.value
-    /* 按大类分组 */
-    const groups = new Map<string, typeof data>()
-    for (const d of data) {
-      const key = `${d.majorCategory}|${d.subCategory}`
-      if (!groups.has(key)) groups.set(key, [])
-      groups.get(key)!.push(d)
-    }
-
-    const lines: string[] = [BOM + headers.join(',')]
-    for (const [, items] of groups) {
-      const first = items[0]
-      if (!first) continue
-      lines.push(`\n【${first.majorCategory} · ${first.subCategory}】`)
-      for (const d of items) {
-        lines.push([
-          d.code,
-          `"${d.name}"`,
-          `"${d.school}"`,
-          `"${d.majorCategory}"`,
-          d.subCategory,
-          d.group,
-          d.teamType,
-          formatScore(d.score),
-          d.award || '',
-          getStatusText(d.status),
-        ].join(','))
-      }
-    }
-    const csv = lines.join('\n')
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    const now = new Date()
-    const ts = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`
-    a.download = `艺术展演评分表_${ts}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
-
+  downloadExportApi('scoreTable', params)
+    .then(({ blob, filename }) => {
+      downloadBlob(blob, filename)
+      ElMessage.success(`已导出 ${exportData.value.length} 项数据`)
+    })
+    .catch((error) => {
+      ElMessage.error(error instanceof Error ? error.message : '导出失败')
+    })
+    .finally(() => {
     exporting.value = false
-    ElMessage.success(`已导出 ${data.length} 项数据`)
-  }, 200)
+    })
 }
 </script>
 
